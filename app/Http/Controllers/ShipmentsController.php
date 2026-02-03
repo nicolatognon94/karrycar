@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Shipment;
+use App\Models\Referent;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -53,10 +54,22 @@ class ShipmentsController extends Controller
             'phone' => 'required|string|max:20',
         ]);
         $validated['team_id'] = $shipment->team_id;
-
-        $referent = $shipment->referents()->create($validated);
-
-        return response()->json($referent, 201);
+        $referent = Referent::firstOrCreate(
+            [
+                'team_id' => $shipment->team_id,
+                'email'   => $validated['email'],
+            ],
+            $validated
+        );
+        // associo come start o end
+        $shipment->referents()->attach(
+            $referent->id,
+            [
+                'scope' => $request->input('scope'), 
+            ]
+        );
+        $status = $referent->wasRecentlyCreated ? 201 : 200;
+        return response()->json($referent, $status);
     }
 
     /**
